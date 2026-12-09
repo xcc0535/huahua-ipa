@@ -1,0 +1,60 @@
+name: build-ios-ipa
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Sync Capacitor web assets (工程已配好，失败也继续)
+        continue-on-error: true
+        run: npx cap sync ios
+
+      - name: Ensure web assets in native public
+        run: |
+          mkdir -p ios/App/App/public
+          cp -R www/. ios/App/App/public/
+          echo "public 内容:"; ls -la ios/App/App/public/
+
+      - name: Build unsigned iOS app (Capacitor 8 SPM)
+        run: |
+          cd ios/App
+          echo "工程文件:"; ls -la
+          echo "scheme:"; ls -la App.xcodeproj/xcshareddata/xcschemes/ || true
+          xcodebuild \
+            -project App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            -resolvePackageDependencies \
+            build 2>&1 | tee xcodebuild.log
+          echo "=== 编译产物 ==="
+          find build -name "*.app" -maxdepth 6 -type d || true
+
+      - name: Pack unsigned IPA
+        run: |
+          APP=$(find ios/App/build -name "App.app" -type d | head -1)
+          echo "找到 app: $APP"
+          if [ -z "$APP" ]; then echo "编译失败：没有 App.app"; tail -100 ios/App/xcodebuild.log; exit 1; fi
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -qr huahua-unsigned.ipa Payload
+          ls -lh huahua-unsigned.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: huahua-unsigned-ipa
+          path: huahua-unsigned.ipa
