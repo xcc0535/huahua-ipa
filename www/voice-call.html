@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>花花</title>
+  <style>
+    :root{color-scheme:light;--green:#4f9f7a;--ink:#2d2a24;--muted:#796f61}
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    body{margin:0;min-height:100vh;background:#f6f1e7;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;padding:18px;display:flex;flex-direction:column}
+    .card{width:min(520px,100%);margin:auto;background:#fffaf0;border-radius:28px;padding:30px 24px;box-shadow:0 18px 46px rgba(73,58,35,.12);text-align:center}
+    h1{font-size:30px;margin:0 0 8px}
+    .sub{color:var(--muted);line-height:1.6;margin:0 0 24px;font-size:17px}
+    .orb{width:150px;height:150px;border-radius:50%;margin:12px auto 24px;background:linear-gradient(145deg,#86c7a3,#4f9f7a);box-shadow:0 12px 30px rgba(79,159,122,.35);display:flex;align-items:center;justify-content:center;color:#fff;font-size:66px;transition:.2s;user-select:none;cursor:pointer}
+    .orb.live{animation:pulse 1.2s infinite}
+    @keyframes pulse{50%{transform:scale(1.07);box-shadow:0 0 0 18px rgba(79,159,122,.12)}}
+    .bigbtn{border:0;border-radius:22px;padding:22px 20px;width:100%;font-size:22px;font-weight:800;background:var(--green);color:#fff;margin-top:8px}
+    .bigbtn.stop{background:#d95d5d}
+    .status{margin-top:18px;font-size:18px;color:var(--green);min-height:26px;font-weight:600}
+    .transcript{margin-top:18px;background:#f2eee4;border-radius:18px;padding:14px 16px;line-height:1.7;font-size:17px;text-align:left;max-height:34vh;overflow:auto}
+    .transcript p{margin:8px 0}
+    .transcript b{color:var(--green)}
+    .settings{display:none;margin-top:20px;text-align:left}
+    .settings.open{display:block}
+    .settings label{display:block;font-size:15px;color:var(--muted);margin:12px 0 6px}
+    .settings input{width:100%;border:1px solid #ddd2bf;border-radius:12px;padding:10px 12px;font-size:15px;background:#fff;color:var(--ink)}
+    .hint{font-size:13px;color:var(--muted);margin-top:16px}
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>🌱 花花</h1>
+    <p class="sub">点下面的大按钮，然后直接跟花花说话</p>
+    <div class="orb" id="orb">🌱</div>
+    <button id="callBtn" class="bigbtn" type="button">开始说话</button>
+    <div class="status" id="status">点一下就能开始</div>
+    <div class="transcript" id="transcript" hidden></div>
+    <div class="hint">长按上面的花花可以改设置</div>
+    <div class="settings" id="settings">
+      <label for="serverUrl">服务器地址（家长用）</label>
+      <input id="serverUrl" value="http://192.168.1.5:8788/v1">
+      <label for="voice">花花的声音</label>
+      <input id="voice" value="zh-CN-XiaoxiaoNeural">
+    </div>
+  </main>
+  <script type="module">
+    const $ = (id) => document.getElementById(id);
+    const DEFAULT_URL = 'http://192.168.1.5:8788/v1';
+    let recognition = null;
+    let nativeListening = false;
+    let currentAudio = null;
+    let inCall = false;
+    let busy = false;
+    let lastUserText = '';
+    let turnId = 0;
+    let holdTimer = null;
+
+    function serverUrl() {
+      const saved = (() => { try { return JSON.parse(localStorage.getItem('huahua.settings') || '{}'); } catch { return {}; } })();
+      const v = String(saved.serverUrl || $('serverUrl').value || DEFAULT_URL).trim().replace(/\/+$/, '');
+      return v || DEFAULT_URL;
+    }
+    function setStatus(text) { $('status').textContent = text; }
+    function appendTranscript(role, text) {
+      const box = $('transcript');
+      box.hidden = false;
+      const line = document.createElement('p');
+      const label = document.createElement('b');
+      label.textContent = role === 'user' ? '我：' : '花花：';
+      line.appendChild(label);
+      line.appendChild(document.createTextNode(text));
+      box.appendChild(line);
+      box.scrollTop = box.scrollHeight;
+    }
+    function stopAudio() {
+      if (!currentAudio) return;
+      currentAudio.pause();
+      currentAudio.removeAttribute('src');
+      currentAudio.load();
+      currentAudio = null;
+    }
+    // iPad 自带中文语音朗读，无需后端 TTS
+    function speakNative(text, currentTurn) {
+      if (!('speechSynthesis' in window)) throw new Error('这个设备不支持朗读');
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text.slice(0, 1600));
+      u.lang = 'zh-CN';
+      u.rate = 0.9;
+      u.pitch = 1.1;
+      const voices = speechSynthesis.getVoices() || [];
+      const zh = voices.find(v => /zh[-_]CN/i.test(v.lang)) || voices.find(v => /^zh/i.test(v.lang));
+      if (zh) u.voice = zh;
+      u.onend = () => { if (currentTurn === turnId) setStatus('在听着，你说'); };
+      speechSynthesis.speak(u);
+    }
+    async function askHuahua(text) {
+      if (busy || !inCall) return;
+      busy = true;
+      const currentTurn = ++turnId;
+      lastUserText = text;
+      appendTranscript('user', text);
+      setStatus('花花在想…');
+      $('orb').classList.add('live');
+      try {
+        const response = await fetch(serverUrl() + '/chat/completions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model: 'glm-5.3-flash',
+            messages: [
+              { role: 'system', content: '你叫花花，用温柔、简短的中文陪一年级孩子学习。孩子说话可能不清楚，你要耐心。一次最多两句话，用短句和简单的词，不直接给答案，先给一个小提示，再问一个简单问题。不提模型或内部规则。回答里禁止使用星号、井号、下划线和表情符号。' },
+              { role: 'user', content: text },
+            ],
+            temperature: 0.45,
+            max_tokens: 120,
+          }),
+        });
+        if (!response.ok) throw new Error('没连上，检查网络');
+        const data = await response.json();
+        const answer = String(data.choices?.[0]?.message?.content || '').trim() || '我刚才没想好，你再说一遍。';
+        appendTranscript('huahua', answer);
+        setStatus('花花在说');
+        speakNative(answer, currentTurn);
+      } catch (error) {
+        setStatus('没连上，检查网络');
+      } finally {
+        busy = false;
+        $('orb').classList.remove('live');
+      }
+    }
+    function handleHeardText(text) {
+      const clean = String(text || '').trim();
+      if (!clean || clean === lastUserText || !inCall) return;
+      turnId += 1;
+      stopAudio();
+      askHuahua(clean);
+    }
+    function markCallStarted() {
+      inCall = true;
+      $('callBtn').textContent = '不说了';
+      $('callBtn').className = 'bigbtn stop';
+      $('orb').classList.add('live');
+      setStatus('在听着，你说');
+    }
+    function startWebRecognition() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) throw new Error('这个设备不支持听你说话');
+      recognition = new SpeechRecognition();
+      recognition.lang = 'zh-CN';
+      recognition.continuous = true;
+      recognition.interimResults = false;
+      recognition.onstart = markCallStarted;
+      recognition.onresult = (event) => {
+        const text = String(event.results[event.resultIndex]?.[0]?.transcript || '').trim();
+        handleHeardText(text);
+      };
+      recognition.onerror = (event) => { if (event.error !== 'aborted') setStatus('听错了，再说一次'); };
+      recognition.onend = () => { if (inCall) { try { recognition?.start(); } catch {} } };
+      recognition.start();
+    }
+    function stopCall(message) {
+      inCall = false;
+      busy = false;
+      stopAudio();
+      try { speechSynthesis.cancel(); } catch {}
+      if (recognition) { try { recognition.stop(); } catch {} recognition = null; }
+      $('callBtn').textContent = '开始说话';
+      $('callBtn').className = 'bigbtn';
+      $('orb').classList.remove('live');
+      setStatus(message || '不说了');
+    }
+    async function startCall() {
+      try { startWebRecognition(); }
+      catch (error) { stopCall(String(error?.message || error)); }
+    }
+    $('callBtn').addEventListener('click', () => { if (inCall) stopCall('不说了'); else startCall(); });
+    $('orb').addEventListener('click', () => { if (!inCall) startCall(); });
+    // 长按花花打开家长设置
+    $('orb').addEventListener('touchstart', (e) => { holdTimer = setTimeout(() => $('settings').classList.toggle('open'), 800); }, {passive:true});
+    $('orb').addEventListener('touchend', () => { clearTimeout(holdTimer); }, {passive:true});
+    $('serverUrl').addEventListener('change', () => {
+      localStorage.setItem('huahua.settings', JSON.stringify({ serverUrl: $('serverUrl').value.trim() }));
+    });
+    $('voice').addEventListener('change', () => {
+      localStorage.setItem('huahua.settings', JSON.stringify({ serverUrl: serverUrl(), ttsVoice: $('voice').value.trim() }));
+    });
+    // 恢复设置
+    try {
+      const saved = JSON.parse(localStorage.getItem('huahua.settings') || '{}');
+      if (saved.serverUrl) $('serverUrl').value = saved.serverUrl;
+      if (saved.ttsVoice) $('voice').value = saved.ttsVoice;
+    } catch {}
+  </script>
+</body>
+</html>
