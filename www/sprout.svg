@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">小芽同学</title>
+  <desc id="desc">一个拿着铅笔、笑眯眯的绿色小芽学习伙伴</desc>
+  <defs>
+    <linearGradient id="body" x1="0" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#7dbb93"/>
+      <stop offset="0.55" stop-color="#4c956d"/>
+      <stop offset="1" stop-color="#2d7052"/>
+    </linearGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#a9d59d"/>
+      <stop offset="1" stop-color="#4f9b64"/>
+    </linearGradient>
+    <linearGradient id="face" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fffdf5"/>
+      <stop offset="1" stop-color="#f4ecd7"/>
+    </linearGradient>
+    <linearGradient id="pencil" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f6c657"/>
+      <stop offset="1" stop-color="#e39a36"/>
+    </linearGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="170%">
+      <feDropShadow dx="0" dy="16" stdDeviation="14" flood-color="#203e2f" flood-opacity="0.18"/>
+    </filter>
+  </defs>
+
+  <ellipse cx="258" cy="444" rx="122" ry="24" fill="#376445" opacity="0.13"/>
+
+  <g filter="url(#soft)">
+    <path d="M163 185c3-57 34-103 85-118 57 18 91 67 94 124 4 82-40 167-92 204-55-34-91-126-87-210z" fill="url(#body)" stroke="#285b43" stroke-width="8" stroke-linejoin="round"/>
+
+    <path d="M248 72c-2-37 12-63 45-76 9 37-6 65-45 76z" fill="url(#leaf)" stroke="#285b43" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M248 72c-25-27-55-33-82-16 17 29 43 38 82 16z" fill="url(#leaf)" stroke="#285b43" stroke-width="7" stroke-linejoin="round"/>
+    <path d="M249 81c-1-28 4-50 17-64" fill="none" stroke="#285b43" stroke-width="7" stroke-linecap="round"/>
+    <path d="M246 83c-17-16-34-23-52-22" fill="none" stroke="#285b43" stroke-width="6" stroke-linecap="round" opacity="0.75"/>
+
+    <path d="M169 224c-15 8-20 29-7 43 10 11 27 8 34-2 8-11 0-23-9-25" fill="#58a274" stroke="#285b43" stroke-width="7" stroke-linecap="round"/>
+    <path d="M327 223c16 9 20 30 6 43-11 10-27 6-33-4-7-11 1-23 10-24" fill="#58a274" stroke="#285b43" stroke-width="7" stroke-linecap="round"/>
+
+    <ellipse cx="254" cy="230" rx="75" ry="60" fill="url(#face)" stroke="#285b43" stroke-width="7"/>
+    <ellipse cx="225" cy="226" rx="8" ry="11" fill="#233b30"/>
+    <ellipse cx="283" cy="226" rx="8" ry="11" fill="#233b30"/>
+    <circle cx="228" cy="222" r="2.5" fill="white"/>
+    <circle cx="286" cy="222" r="2.5" fill="white"/>
+    <ellipse cx="204" cy="249" rx="13" ry="7" fill="#ef9c91" opacity="0.68"/>
+    <ellipse cx="304" cy="249" rx="13" ry="7" fill="#ef9c91" opacity="0.68"/>
+    <path d="M239 247c9 11 22 11 31 0" fill="none" stroke="#233b30" stroke-width="5" stroke-linecap="round"/>
+
+    <path d="M204 335c25 14 76 16 104-1" fill="none" stroke="#2b674b" stroke-width="9" stroke-linecap="round" opacity="0.34"/>
+
+    <g transform="rotate(-16 354 334)">
+      <path d="M340 258h30v116h-30z" fill="url(#pencil)" stroke="#285b43" stroke-width="6" stroke-linejoin="round"/>
+      <path d="M340 374h30l-15 27z" fill="#f0ddba" stroke="#285b43" stroke-width="6" stroke-linejoin="round"/>
+      <path d="M348 392h14l-7 10z" fill="#313a35"/>
+      <path d="M340 258h30v20h-30z" fill="#ef8170" stroke="#285b43" stroke-width="6" stroke-linejoin="round"/>
+      <path d="M361 310c22-4 35 1 43 14-17 11-30 12-43 3" fill="#6ba97b" stroke="#285b43" stroke-width="6" stroke-linecap="round"/>
+    </g>
+
+    <path d="M166 297c-23 8-38 27-34 48 2 12 13 21 25 17 14-5 17-21 9-30-7-8-17-7-23-3" fill="none" stroke="#285b43" stroke-width="7" stroke-linecap="round" opacity="0.35"/>
+  </g>
+
+  <g fill="#e9b949" stroke="#285b43" stroke-width="4">
+    <path d="M101 135l7 15 16 2-12 12 3 16-14-8-14 8 3-16-12-12 16-2z"/>
+    <path d="M409 158l4 9 10 1-7 7 2 10-9-5-8 5 2-10-8-7 10-1z" opacity="0.82"/>
+  </g>
+  <circle cx="121" cy="322" r="8" fill="#e9724c" opacity="0.75"/>
+  <circle cx="397" cy="292" r="6" fill="#4d7fa1" opacity="0.72"/>
+</svg>
